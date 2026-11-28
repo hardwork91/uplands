@@ -2367,7 +2367,7 @@
       resetConfirm: '¿Seguro? Se perderán estrellas, monedas y logros.', cancel: 'Cancelar', resetYes: 'Borrar', done: 'Listo', close: 'Cerrar',
       resetDone: 'Progreso borrado', resetDoneS: 'Empiezas de cero.', achCount: '{n} de {t} descubiertos',
       swipe: 'Desliza en esa dirección', useKeys: 'Pulsa {k} para moverte',
-      blocksBtn: 'Bloques', blocksSub: 'Toca un bloque para ver cómo funciona.', m_oneway_t: '➜ Sentido único', m_oneway: 'Solo puedes entrar en esta casilla moviéndote en la dirección de la flecha. Las vallas bloquean los otros lados.',
+      blocksBtn: 'Bloques', blocksSub: 'Toca un bloque para ver cómo funciona.', m_layers_t: '▤ Varias capas', m_layers: 'Cada capa es un paso más. Al salir del bloque pierde la capa de arriba; cuando ya no le quedan, cae entero. Sirven para cruzar dos veces el mismo bloque.', m_oneway_t: '➜ Sentido único', m_oneway: 'Solo puedes entrar en esta casilla moviéndote en la dirección de la flecha. Las vallas bloquean los otros lados.',
       m_ice_t: '❄ Hielo', m_ice: 'Al pisar el hielo resbalas hasta la casilla siguiente. Se rompe al pasar, y si detrás hay un hueco, caes al vacío.',
       m_portal_t: '◎ Portales', m_portal: 'Entra en un portal y saldrás por el de su mismo color. Los dos desaparecen después.',
       m_key_t: '● Interruptores', m_key: 'Las barreras no dejan pasar. Pisa el botón de su mismo color para bajarlas. Dentro también hay celdas de combustible.',
@@ -2395,7 +2395,7 @@
       resetConfirm: 'Are you sure? Stars, coins and achievements will be lost.', cancel: 'Cancel', resetYes: 'Erase', done: 'Done', close: 'Close',
       resetDone: 'Progress erased', resetDoneS: 'Starting from scratch.', achCount: '{n} of {t} discovered',
       swipe: 'Swipe that way', useKeys: 'Press {k} to move',
-      blocksBtn: 'Blocks', blocksSub: 'Tap a block to see how it works.', m_oneway_t: '➜ One way', m_oneway: 'You can only enter this tile moving in the direction of the arrow. The fences block the other sides.',
+      blocksBtn: 'Blocks', blocksSub: 'Tap a block to see how it works.', m_layers_t: '▤ Layers', m_layers: 'Each layer is one more step. When you leave the block it loses its top layer; when none are left, it falls. They let you cross the same block twice.', m_oneway_t: '➜ One way', m_oneway: 'You can only enter this tile moving in the direction of the arrow. The fences block the other sides.',
       m_ice_t: '❄ Ice', m_ice: 'Step on ice and you slide to the next tile. It breaks behind you, and if there is a gap after it, you fall into the void.',
       m_portal_t: '◎ Portals', m_portal: 'Enter a portal and you come out of the one with the same color. Both disappear afterwards.',
       m_key_t: '● Switches', m_key: 'Barriers block the way. Step on the button of the same color to lower them. There are fuel cells inside too.',
@@ -2440,7 +2440,7 @@
     }).join('');
   }
   // Tipos de bloque: lista con su modelo y, al tocarlo, la misma animación que explica la mecánica en el juego
-  const BLOCK_TYPES = ['oneway', 'ice', 'portal', 'key'];
+  const BLOCK_TYPES = ['layers', 'oneway', 'ice', 'portal', 'key'];
   function renderBlocks() {
     $('blkList').innerHTML = BLOCK_TYPES.map(k => `<button type="button" data-k="${k}"><i class="i3d" data-ico="blk-${k}" style="--img:var(--blk-${k})"></i><b>${tr('m_' + k + '_t').replace(/^\S+\s/, '')}</b></button>`).join('');
   }
@@ -2564,11 +2564,16 @@
     const pl = makePlayer(); pl.rotation.y = YAW.E; sc.add(pl);
     const hop = (k, x0, x1, hgt) => { pl.position.set(x0 + (x1 - x0) * k, Math.sin(Math.PI * k) * hgt, 0); };
     const seg = (t, t0, t1) => Math.min(1, Math.max(0, (t - t0) / (t1 - t0)));
+    // un bloque (o una capa) que cae al salir el personaje en t0: baja acelerando, gira un poco y desaparece
+    const drop = (obj, t, t0, y0 = 0) => {
+      const k = Math.max(0, t - t0);
+      obj.position.y = y0 - 5 * k * k; obj.rotation.z = t > t0 ? k * 0.6 : 0; obj.visible = k < 0.9;
+    };
     let T = 3, update;
     if (type === 'oneway') {
       // Intenta entrar por el lado de la valla y rebota; rodea por la fila de arriba y entra en el sentido de la flecha
-      tile(-1); const o = tile(0, { kind: 'oneway', dir: 'E' }); tile(1);
-      tile(-1, {}, -1); tile(0, {}, -1); tile(1, {}, -1);
+      const left = tile(-1), o = tile(0, { kind: 'oneway', dir: 'E' }), start = tile(1);
+      const b1 = tile(-1, {}, -1), b2 = tile(0, {}, -1), b3 = tile(1, {}, -1);
       cam.position.add(new THREE.Vector3(0, 0, -0.5)); cam.lookAt(0, 0.05, -0.5);
       const half2 = 1.75; cam.top = half2; cam.bottom = -half2; cam.left = -half2 * aspect; cam.right = half2 * aspect; cam.updateProjectionMatrix();
       const am = o.arrow.children[0].material;
@@ -2580,10 +2585,9 @@
         [2.1, 0.2, [0, -1], [-1, -1], 'hop'],
         [2.45, 0.2, [-1, -1], [-1, 0], 'hop'],
         [2.95, 0.22, [-1, 0], [0, 0], 'hop'],
-        [3.9, 0.2, [0, 0], [1, 0], 'hop'],
       ];
       const face = (a, b) => b[0] > a[0] ? YAW.E : b[0] < a[0] ? YAW.W : b[1] < a[1] ? YAW.N : YAW.S;
-      T = 4.8;
+      T = 4.6;
       update = t => {
         let at = [1, 0], y = 0, yaw = YAW.W;
         for (const [t0, d, a, b, kind] of steps) {
@@ -2602,18 +2606,20 @@
         o.rails.position.x = hit > 0 && hit < 1 ? Math.sin(hit * Math.PI * 4) * 0.025 : 0;
         const e = seg(t, 3.17, 3.55);
         o.rails.position.y = -0.34 * e; am.opacity = 1 - e;
+        drop(start.group, t, 1.4); drop(b3.group, t, 1.75); drop(b2.group, t, 2.1); drop(b1.group, t, 2.45); drop(left.group, t, 2.95);
       };
     } else if (type === 'ice') {
-      tile(-1); const ice = tile(0, { kind: 'ice' }); tile(1);
+      const a0 = tile(-1); const ice = tile(0, { kind: 'ice' }); tile(1);
       T = 2.8;
       update = t => {
         if (t < 0.6) hop(0, -1, -1, 0); else if (t < 0.78) hop(seg(t, 0.6, 0.78), -1, 0, 0.18);
         else if (t < 0.92) hop(seg(t, 0.78, 0.92), 0, 1, 0); else hop(0, 1, 1, 0);
         const f = seg(t, 0.92, 1.8);
         ice.group.position.y = -3 * f * f; ice.group.visible = f < 1;
+        drop(a0.group, t, 0.6);
       };
     } else if (type === 'portal') {
-      tile(-1.5); const p1 = tile(-0.5, { kind: 'portal', color: 'a' }); const p2 = tile(1.5, { kind: 'portal', color: 'a' });
+      const s0 = tile(-1.5); const p1 = tile(-0.5, { kind: 'portal', color: 'a' }); const p2 = tile(1.5, { kind: 'portal', color: 'a' });
       T = 3.4;
       update = (t, dt, time) => {
         p1.portalFx.userData.update(dt, time); p2.portalFx.userData.update(dt, time);
@@ -2634,9 +2640,10 @@
           sc1 = 0.001; sc2 = Math.max(0.001, 1 - k * 1.6);
         } else { hop(0, 1.5, 1.5, 0); pl.scale.setScalar(1); pl.rotation.y = YAW.E; sc1 = 0.001; sc2 = 0.001; }
         p1.portalFx.scale.setScalar(sc1); p2.portalFx.scale.setScalar(sc2);
+        drop(s0.group, t, 0.5); drop(p1.group, t, 1.0);
       };
-    } else {
-      tile(-1.5); const k1 = tile(-0.5, { kind: 'key', color: '1' }); const lk = tile(0.5, { kind: 'lock', color: '1', coins: 1 }); tile(1.5);
+    } else if (type === 'key') {
+      const s0 = tile(-1.5); const k1 = tile(-0.5, { kind: 'key', color: '1' }); const lk = tile(0.5, { kind: 'lock', color: '1', coins: 1 }); tile(1.5);
       T = 3.8;
       update = t => {
         if (t < 0.5) hop(0, -1.5, -1.5, 0); else if (t < 0.7) hop(seg(t, 0.5, 0.7), -1.5, -0.5, 0.32);
@@ -2646,6 +2653,27 @@
         k1.button.position.y = 0.09 - 0.06 * press; k1.button.material.emissiveIntensity = 0.15 + 0.6 * press;
         lk.rails.position.y = -0.4 * seg(t, 0.75, 1.35);
         if (lk.gems[0]) lk.gems[0].visible = t < 1.8;
+        drop(s0.group, t, 0.5); drop(k1.group, t, 1.6); drop(lk.group, t, 2.6);
+      };
+    } else if (type === 'layers') {
+      // Bloque de 2 capas: al salir pierde la de arriba; al volver a salir, cae entero
+      const s0 = tile(-1), mid = tile(0, { passes: 2 }), right = tile(1), back = tile(0, {}, -1);
+      cam.position.add(new THREE.Vector3(0, 0, -0.4)); cam.lookAt(0, 0.05, -0.4);
+      const slab = mid.passFx.children.at(-1), slabY = slab.position.y;
+      const steps = [[0.6, [-1, 0], [0, 0]], [1.4, [0, 0], [1, 0]], [2.2, [1, 0], [0, 0]], [3.0, [0, 0], [0, -1]]];
+      const face = (a, b) => b[0] > a[0] ? YAW.E : b[0] < a[0] ? YAW.W : b[1] < a[1] ? YAW.N : YAW.S;
+      T = 4.2;
+      update = t => {
+        let at = [-1, 0], y = 0, yaw = YAW.E;
+        for (const [t0, a, b] of steps) {
+          if (t < t0) break;
+          const k = Math.min(1, (t - t0) / 0.22); yaw = face(a, b);
+          at = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; y = Math.sin(Math.PI * k) * 0.32;
+        }
+        // de pie sobre la capa extra mientras sigue ahí
+        const onMid = Math.abs(at[0]) < 0.5 && Math.abs(at[1]) < 0.5;
+        pl.position.set(at[0], y + (onMid && t < 1.4 ? 0.05 : 0), at[1]); pl.rotation.y = yaw;
+        drop(s0.group, t, 0.6); drop(slab, t, 1.4, slabY); drop(right.group, t, 2.2); drop(mid.group, t, 3.0);
       };
     }
     const t0 = performance.now(); let last = t0;
@@ -4086,6 +4114,7 @@
       document.querySelectorAll('.i3d[data-ico]').forEach(el => el.style.setProperty('--img', `url(${urls[el.dataset.ico]})`));
       document.documentElement.style.setProperty('--coin-img', `url(${urls.coin})`);
       document.documentElement.style.setProperty('--star-img', `url(${urls.star})`);
+      document.documentElement.style.setProperty('--blk-layers', `url(${urls['blk-normal']})`);
       for (const k of ['oneway', 'ice', 'portal', 'key']) document.documentElement.style.setProperty('--blk-' + k, `url(${urls['blk-' + k]})`);
     } catch (e) {}
   })();
