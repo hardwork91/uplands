@@ -2643,23 +2643,45 @@
         drop(s0.group, t, 0.5); drop(p1.group, t, 1.0);
       };
     } else if (type === 'key') {
-      const s0 = tile(-1.5); const k1 = tile(-0.5, { kind: 'key', color: '1' }); const lk = tile(0.5, { kind: 'lock', color: '1', coins: 1 }); tile(1.5);
-      T = 3.8;
+      // Intenta entrar en la barrera y rebota; sube al botón, la barrera se abre, rodea y entra
+      const s0 = tile(-1), lk = tile(0, { kind: 'lock', color: '1', coins: 1 }), end = tile(1);
+      const k1 = tile(-1, { kind: 'key', color: '1' }, -1), nb = tile(0, {}, -1);
+      cam.position.add(new THREE.Vector3(0, 0, -0.5)); cam.lookAt(0, 0.05, -0.5);
+      const half2 = 1.75; cam.top = half2; cam.bottom = -half2; cam.left = -half2 * aspect; cam.right = half2 * aspect; cam.updateProjectionMatrix();
+      const steps = [
+        [0.6, 0.4, [-1, 0], [0, 0], 'bump'],
+        [1.4, 0.2, [-1, 0], [-1, -1], 'hop'],
+        [2.4, 0.2, [-1, -1], [0, -1], 'hop'],
+        [2.8, 0.2, [0, -1], [0, 0], 'hop'],
+        [3.6, 0.2, [0, 0], [1, 0], 'hop'],
+      ];
+      const face = (a, b) => b[0] > a[0] ? YAW.E : b[0] < a[0] ? YAW.W : b[1] < a[1] ? YAW.N : YAW.S;
+      T = 4.6;
       update = t => {
-        if (t < 0.5) hop(0, -1.5, -1.5, 0); else if (t < 0.7) hop(seg(t, 0.5, 0.7), -1.5, -0.5, 0.32);
-        else if (t < 1.6) hop(0, -0.5, -0.5, 0); else if (t < 1.8) hop(seg(t, 1.6, 1.8), -0.5, 0.5, 0.32);
-        else if (t < 2.6) hop(0, 0.5, 0.5, 0); else if (t < 2.8) hop(seg(t, 2.6, 2.8), 0.5, 1.5, 0.32); else hop(0, 1.5, 1.5, 0);
-        const press = seg(t, 0.7, 0.85);
+        let at = [-1, 0], y = 0, yaw = YAW.E;
+        for (const [t0, d, a, b, kind] of steps) {
+          if (t < t0) break;
+          yaw = face(a, b);
+          const k = Math.min(1, (t - t0) / d);
+          if (kind === 'bump') { const f = k < 0.5 ? k * 2 : 2 - k * 2; at = [a[0] + (b[0] - a[0]) * 0.32 * f, a[1]]; y = k < 0.5 ? Math.sin(Math.PI * k * 2) * 0.12 : 0; if (k >= 1) at = a; }
+          else { at = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; y = Math.sin(Math.PI * k) * 0.32; }
+        }
+        pl.position.set(at[0], y, at[1]); pl.rotation.y = yaw;
+        const hit = seg(t, 0.8, 1.05);
+        lk.rails.position.x = hit > 0 && hit < 1 ? Math.sin(hit * Math.PI * 4) * 0.025 : 0;
+        const press = seg(t, 1.6, 1.75);
         k1.button.position.y = 0.09 - 0.06 * press; k1.button.material.emissiveIntensity = 0.15 + 0.6 * press;
-        lk.rails.position.y = -0.4 * seg(t, 0.75, 1.35);
-        if (lk.gems[0]) lk.gems[0].visible = t < 1.8;
-        drop(s0.group, t, 0.5); drop(k1.group, t, 1.6); drop(lk.group, t, 2.6);
+        lk.rails.position.y = -0.4 * seg(t, 1.7, 2.3);
+        if (lk.gems[0]) lk.gems[0].visible = t < 3.0;
+        drop(s0.group, t, 1.4); drop(k1.group, t, 2.4); drop(nb.group, t, 2.8); drop(lk.group, t, 3.6);
       };
     } else if (type === 'layers') {
       // Bloque de 2 capas: al salir pierde la de arriba; al volver a salir, cae entero
       const s0 = tile(-1), mid = tile(0, { passes: 2 }), right = tile(1), back = tile(0, {}, -1);
+      const mid1 = tile(0, { key: 'demo0,0' });   // el mismo bloque con una sola capa (hierba, flores...), para cuando cae la de arriba
       cam.position.add(new THREE.Vector3(0, 0, -0.4)); cam.lookAt(0, 0.05, -0.4);
       const slab = mid.passFx.children.at(-1), slabY = slab.position.y;
+      sc.attach(slab);   // la capa cae sola, aunque se oculte el bloque de dos capas
       const steps = [[0.6, [-1, 0], [0, 0]], [1.4, [0, 0], [1, 0]], [2.2, [1, 0], [0, 0]], [3.0, [0, 0], [0, -1]]];
       const face = (a, b) => b[0] > a[0] ? YAW.E : b[0] < a[0] ? YAW.W : b[1] < a[1] ? YAW.N : YAW.S;
       T = 4.2;
@@ -2673,7 +2695,8 @@
         // de pie sobre la capa extra mientras sigue ahí
         const onMid = Math.abs(at[0]) < 0.5 && Math.abs(at[1]) < 0.5;
         pl.position.set(at[0], y + (onMid && t < 1.4 ? 0.05 : 0), at[1]); pl.rotation.y = yaw;
-        drop(s0.group, t, 0.6); drop(slab, t, 1.4, slabY); drop(right.group, t, 2.2); drop(mid.group, t, 3.0);
+        drop(s0.group, t, 0.6); drop(slab, t, 1.4, slabY); drop(right.group, t, 2.2);
+        mid.group.visible = t < 1.4; drop(mid1.group, t, 3.0); if (t < 1.4) mid1.group.visible = false;
       };
     }
     const t0 = performance.now(); let last = t0;
