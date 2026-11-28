@@ -2524,10 +2524,10 @@
     const half = 1.55, aspect = w / h;
     cam.top = half; cam.bottom = -half; cam.left = -half * aspect; cam.right = half * aspect; cam.updateProjectionMatrix();
     // Casillas en fila a lo largo del eje x (en pantalla, de arriba-izquierda a abajo-derecha)
-    const tile = (x, cell) => {
-      const c = Object.assign({ key: 'demo' + x, kind: 'normal', coins: 0, passes: 1, green: 0x86c95a }, cell);
+    const tile = (x, cell, z = 0) => {
+      const c = Object.assign({ key: 'demo' + x + ',' + z, kind: 'normal', coins: 0, passes: 1, green: 0x86c95a }, cell);
       c.base = c.base || c.kind;
-      c.group = makeTile(c); c.group.position.set(x, 0, 0); sc.add(c.group);
+      c.group = makeTile(c); c.group.position.set(x, 0, z); sc.add(c.group);
       return c;
     };
     const pl = makePlayer(); pl.rotation.y = YAW.E; sc.add(pl);
@@ -2535,13 +2535,41 @@
     const seg = (t, t0, t1) => Math.min(1, Math.max(0, (t - t0) / (t1 - t0)));
     let T = 3, update;
     if (type === 'oneway') {
+      // Intenta entrar por el lado de la valla y rebota; rodea por la fila de arriba y entra en el sentido de la flecha
       tile(-1); const o = tile(0, { kind: 'oneway', dir: 'E' }); tile(1);
+      tile(-1, {}, -1); tile(0, {}, -1); tile(1, {}, -1);
+      cam.position.add(new THREE.Vector3(0, 0, -0.5)); cam.lookAt(0, 0.05, -0.5);
+      const half2 = 1.75; cam.top = half2; cam.bottom = -half2; cam.left = -half2 * aspect; cam.right = half2 * aspect; cam.updateProjectionMatrix();
       const am = o.arrow.children[0].material;
-      T = 3.2;
+      // [tiempo de inicio, duración, desde, hasta, tipo]
+      const steps = [
+        [0.6, 0.4, [1, 0], [0, 0], 'bump'],
+        [1.4, 0.2, [1, 0], [1, -1], 'hop'],
+        [1.75, 0.2, [1, -1], [0, -1], 'hop'],
+        [2.1, 0.2, [0, -1], [-1, -1], 'hop'],
+        [2.45, 0.2, [-1, -1], [-1, 0], 'hop'],
+        [2.95, 0.22, [-1, 0], [0, 0], 'hop'],
+        [3.9, 0.2, [0, 0], [1, 0], 'hop'],
+      ];
+      const face = (a, b) => b[0] > a[0] ? YAW.E : b[0] < a[0] ? YAW.W : b[1] < a[1] ? YAW.N : YAW.S;
+      T = 4.8;
       update = t => {
-        if (t < 0.6) hop(0, -1, -1, 0); else if (t < 0.8) hop(seg(t, 0.6, 0.8), -1, 0, 0.32);
-        else if (t < 1.7) hop(0, 0, 0, 0); else if (t < 1.9) hop(seg(t, 1.7, 1.9), 0, 1, 0.32); else hop(0, 1, 1, 0);
-        const e = seg(t, 0.8, 1.2);
+        let at = [1, 0], y = 0, yaw = YAW.W;
+        for (const [t0, d, a, b, kind] of steps) {
+          if (t < t0) break;
+          yaw = face(a, b);
+          const k = Math.min(1, (t - t0) / d);
+          if (kind === 'bump') {   // llega a la valla, choca y vuelve
+            const f = k < 0.5 ? k * 2 : 2 - k * 2;
+            at = [a[0] + (b[0] - a[0]) * 0.32 * f, a[1]]; y = Math.sin(Math.PI * Math.min(1, k * 2)) * 0.12 * (k < 0.5 ? 1 : 0);
+            if (k >= 1) at = a;
+          } else { at = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; y = Math.sin(Math.PI * k) * 0.3; }
+        }
+        pl.position.set(at[0], y, at[1]); pl.rotation.y = yaw;
+        // la valla tiembla con el golpe; al entrar por el lado bueno se abre y la flecha se apaga
+        const hit = seg(t, 0.8, 1.05);
+        o.rails.position.x = hit > 0 && hit < 1 ? Math.sin(hit * Math.PI * 4) * 0.025 : 0;
+        const e = seg(t, 3.17, 3.55);
         o.rails.position.y = -0.34 * e; am.opacity = 1 - e;
       };
     } else if (type === 'ice') {
