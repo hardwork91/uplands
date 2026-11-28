@@ -389,6 +389,34 @@
     background: var(--panel); border: 1px solid var(--line); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); pointer-events: none; animation: tagInOut 2.2s ease both; }
   @keyframes tagInOut { 0% { opacity: 0; transform: translate(-50%, -8px); } 15%, 75% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -4px); } }
   @media (prefers-reduced-motion: reduce) { #splash .logo { animation: none; } }
+
+  /* ---------- Estilo único de botones: redondeados, borde blanco, relieve y hundimiento al pulsar ---------- */
+  button:where(:not(.pin, .switch, .seg button, .palette button)) {
+    border-radius: 16px; border: 2px solid rgba(255, 255, 255, 0.9);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(224, 236, 247, 0.92));
+    box-shadow: 0 3px 0 rgba(31, 51, 70, 0.16), 0 8px 18px rgba(31, 51, 70, 0.12);
+    font-size: 15px; padding: 11px 18px; transition: transform 0.08s, box-shadow 0.08s, filter 0.15s;
+  }
+  button:where(:not(.pin, .switch, .seg button, .palette button)):hover { border-color: #fff; filter: brightness(1.03); }
+  button:where(:not(.pin, .switch, .seg button, .palette button)):active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 rgba(31, 51, 70, 0.16), 0 4px 10px rgba(31, 51, 70, 0.12); }
+  button:disabled { opacity: 0.45; cursor: default; }
+  button.primary, #banner .retry { color: #fff; border-color: rgba(255, 255, 255, 0.9);
+    background: linear-gradient(180deg, #3a5a7a, #1f3346) !important; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25); }
+  button.primary:hover, #banner .retry:hover { color: #fff; }
+  button.big { font-size: 24px; padding: 18px 54px; border-radius: 22px; }
+  button.danger { color: var(--warn); background: linear-gradient(180deg, #fff, #ffe9e3) !important; }
+  button.danger.solid { color: #fff; background: linear-gradient(180deg, #e0634a, #c0492b) !important; }
+  #banner .undo { background: linear-gradient(180deg, #ffeef3, #ffd3e0) !important; }
+  .res-actions button, .menu button { border-radius: 18px; }
+  .seg { border: 2px solid rgba(255, 255, 255, 0.9); border-radius: 14px; background: rgba(255, 255, 255, 0.7); box-shadow: 0 3px 0 rgba(31, 51, 70, 0.12); }
+  .seg button[aria-pressed="true"] { background: linear-gradient(180deg, #3a5a7a, #1f3346); }
+  .palette button { border-radius: 12px; }
+  .home-row .tool { flex-direction: column; min-width: 92px; min-height: 92px; border-radius: 22px; padding: 10px 12px; gap: 6px; }
+  .home-row .tool .ico { font-size: 38px; }
+  .home-row .tool .lbl { font-size: 14px; }
+  #mapBack, #edBack { padding: 10px 16px; }
+  #editor .ed-side button:not([data-t]) { font-size: 13px; padding: 8px 12px; border-radius: 14px; }
+  #editor .ed-top button { font-size: 14px; padding: 9px 14px; }
 </style>
 </head>
 <body>
@@ -431,9 +459,9 @@
   <h1 class="logo">UPLANDS</h1>
   <button id="playBtn" class="primary big" data-i18n="play">Jugar</button>
   <div class="home-row">
-    <button id="settingsBtn" class="tool"><span class="ico">⚙</span><span class="lbl" data-i18n="settings">Ajustes</span></button>
-    <button id="achBtn" class="tool"><span class="ico">✪</span><span class="lbl" data-i18n="achievements">Logros</span></button>
-    <button id="editorBtn" class="tool"><span class="ico">✎</span><span class="lbl">Editor</span></button>
+    <button id="settingsBtn" class="tool"><span class="ico"><i class="i3d" data-ico="gear"></i></span><span class="lbl" data-i18n="settings">Ajustes</span></button>
+    <button id="achBtn" class="tool"><span class="ico"><i class="i3d" data-ico="trophy"></i></span><span class="lbl" data-i18n="achievements">Logros</span></button>
+    <button id="editorBtn" class="tool"><span class="ico"><i class="i3d" data-ico="pencil"></i></span><span class="lbl">Editor</span></button>
   </div>
 </div>
 
@@ -3890,6 +3918,31 @@
           g.add(M(new RoundedBar(0.09, 0.44, 0.16), NAVY, 0.33, 0, 0));
         },
       };
+      Object.assign(builds, {
+        gear: g => {
+          const m = std(0x5b6b7c, { metalness: 0.35, roughness: 0.35 });
+          g.add(M(new THREE.CylinderGeometry(0.32, 0.32, 0.18, 32), m, 0, 0, 0, Math.PI / 2));
+          for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; g.add(M(new THREE.BoxGeometry(0.15, 0.16, 0.18), m, Math.cos(a) * 0.36, Math.sin(a) * 0.36, 0, 0, 0, a)); }
+          g.add(M(new THREE.CylinderGeometry(0.12, 0.12, 0.22, 24), std(0x24384d), 0, 0, 0, Math.PI / 2));
+        },
+        trophy: g => {
+          const gold = std(0xffc23a, { emissive: 0x8a5a00, emissiveIntensity: 0.25, metalness: 0.4, roughness: 0.3 });
+          g.add(M(new THREE.CylinderGeometry(0.3, 0.16, 0.4, 28), gold, 0, 0.16));
+          g.add(M(new THREE.TorusGeometry(0.12, 0.035, 10, 20), gold, -0.31, 0.2, 0), M(new THREE.TorusGeometry(0.12, 0.035, 10, 20), gold, 0.31, 0.2, 0));
+          g.add(M(new THREE.CylinderGeometry(0.05, 0.05, 0.16, 12), gold, 0, -0.13));
+          g.add(M(new THREE.BoxGeometry(0.36, 0.1, 0.22), std(0x7a4a26), 0, -0.25), M(new THREE.BoxGeometry(0.46, 0.08, 0.28), std(0x5e3a1e), 0, -0.33));
+          const st = M(MAP_STAR_GEO, std(0xffffff, { emissive: 0xffffff, emissiveIntensity: 0.25 }), 0, 0.16, 0.18); st.scale.setScalar(0.11); g.add(st);
+        },
+        pencil: g => {
+          const p = new THREE.Group();
+          p.add(M(new THREE.CylinderGeometry(0.09, 0.09, 0.56, 6), std(0xffc23a), 0, 0.06));
+          p.add(M(new THREE.ConeGeometry(0.09, 0.18, 6), std(0xf2d2a6), 0, -0.31, 0, Math.PI));
+          p.add(M(new THREE.ConeGeometry(0.035, 0.07, 6), std(0x24384d), 0, -0.375, 0, Math.PI));
+          p.add(M(new THREE.CylinderGeometry(0.095, 0.095, 0.06, 6), std(0xb7bec6, { metalness: 0.5 }), 0, 0.37));
+          p.add(M(new THREE.CylinderGeometry(0.09, 0.09, 0.1, 12), std(0xf08aa0), 0, 0.44));
+          p.rotation.z = -Math.PI / 4; g.add(p);
+        },
+      });
       const urls = {};
       for (const [k, build] of Object.entries(builds)) {
         const sc = new THREE.Scene();
