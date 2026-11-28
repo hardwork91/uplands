@@ -2367,7 +2367,7 @@
       resetConfirm: '¿Seguro? Se perderán estrellas, monedas y logros.', cancel: 'Cancelar', resetYes: 'Borrar', done: 'Listo', close: 'Cerrar',
       resetDone: 'Progreso borrado', resetDoneS: 'Empiezas de cero.', achCount: '{n} de {t} descubiertos',
       swipe: 'Desliza en esa dirección', useKeys: 'Pulsa {k} para moverte',
-      blocksBtn: 'Bloques', blocksSub: 'Toca un bloque para ver cómo funciona.', m_layers_t: '▤ Varias capas', m_layers: 'Cada capa es un paso más. Al salir del bloque pierde la capa de arriba; cuando ya no le quedan, cae entero. Sirven para cruzar dos veces el mismo bloque.', m_oneway_t: '➜ Sentido único', m_oneway: 'Solo puedes entrar en esta casilla moviéndote en la dirección de la flecha. Las vallas bloquean los otros lados.',
+      blocksBtn: 'Bloques', blocksSub: 'Toca un bloque para ver cómo funciona.', m_fuel_t: '⛽ Combustible', m_fuel: 'Recoge todos los bidones de la isla para llenar el tanque de tu mochila cohete. Cuando tengas todos, ¡despegas hacia el siguiente salto!', m_layers_t: '▤ Varias capas', m_layers: 'Cada capa es un paso más. Al salir del bloque pierde la capa de arriba; cuando ya no le quedan, cae entero. Sirven para cruzar dos veces el mismo bloque.', m_oneway_t: '➜ Sentido único', m_oneway: 'Solo puedes entrar en esta casilla moviéndote en la dirección de la flecha. Las vallas bloquean los otros lados.',
       m_ice_t: '❄ Hielo', m_ice: 'Al pisar el hielo resbalas hasta la casilla siguiente. Se rompe al pasar, y si detrás hay un hueco, caes al vacío.',
       m_portal_t: '◎ Portales', m_portal: 'Entra en un portal y saldrás por el de su mismo color. Los dos desaparecen después.',
       m_key_t: '● Interruptores', m_key: 'Las barreras no dejan pasar. Pisa el botón de su mismo color para bajarlas. Dentro también hay celdas de combustible.',
@@ -2395,7 +2395,7 @@
       resetConfirm: 'Are you sure? Stars, coins and achievements will be lost.', cancel: 'Cancel', resetYes: 'Erase', done: 'Done', close: 'Close',
       resetDone: 'Progress erased', resetDoneS: 'Starting from scratch.', achCount: '{n} of {t} discovered',
       swipe: 'Swipe that way', useKeys: 'Press {k} to move',
-      blocksBtn: 'Blocks', blocksSub: 'Tap a block to see how it works.', m_layers_t: '▤ Layers', m_layers: 'Each layer is one more step. When you leave the block it loses its top layer; when none are left, it falls. They let you cross the same block twice.', m_oneway_t: '➜ One way', m_oneway: 'You can only enter this tile moving in the direction of the arrow. The fences block the other sides.',
+      blocksBtn: 'Blocks', blocksSub: 'Tap a block to see how it works.', m_fuel_t: '⛽ Fuel', m_fuel: 'Collect every fuel can on the island to fill your rocket backpack. Once you have them all, you lift off to the next jump!', m_layers_t: '▤ Layers', m_layers: 'Each layer is one more step. When you leave the block it loses its top layer; when none are left, it falls. They let you cross the same block twice.', m_oneway_t: '➜ One way', m_oneway: 'You can only enter this tile moving in the direction of the arrow. The fences block the other sides.',
       m_ice_t: '❄ Ice', m_ice: 'Step on ice and you slide to the next tile. It breaks behind you, and if there is a gap after it, you fall into the void.',
       m_portal_t: '◎ Portals', m_portal: 'Enter a portal and you come out of the one with the same color. Both disappear afterwards.',
       m_key_t: '● Switches', m_key: 'Barriers block the way. Step on the button of the same color to lower them. There are fuel cells inside too.',
@@ -2440,7 +2440,7 @@
     }).join('');
   }
   // Tipos de bloque: lista con su modelo y, al tocarlo, la misma animación que explica la mecánica en el juego
-  const BLOCK_TYPES = ['layers', 'oneway', 'ice', 'portal', 'key'];
+  const BLOCK_TYPES = ['fuel', 'layers', 'oneway', 'ice', 'portal', 'key'];
   function renderBlocks() {
     $('blkList').innerHTML = BLOCK_TYPES.map(k => `<button type="button" data-k="${k}"><i class="i3d" data-ico="blk-${k}" style="--img:var(--blk-${k})"></i><b>${tr('m_' + k + '_t').replace(/^\S+\s/, '')}</b></button>`).join('');
   }
@@ -2525,7 +2525,8 @@
   function maybeMechanicIntro(then) {
     prog.seen = prog.seen || {};
     const kinds = new Set(Object.values(cells).map(c => c.base));
-    const k = ['oneway', 'ice', 'portal', 'key'].find(m => kinds.has(m) && !prog.seen[m]);
+    kinds.add('fuel');   // todos los niveles tienen bidones: es lo primero que se explica
+    const k = ['fuel', 'oneway', 'ice', 'portal', 'key'].find(m => kinds.has(m) && !prog.seen[m]);
     if (!k) return false;
     prog.seen[k] = true; saveProg();
     openModal(tr(`m_${k}_t`), `<canvas id="demoCanvas"></canvas><p>${tr('m_' + k)}</p>`,
@@ -2674,6 +2675,18 @@
         lk.rails.position.y = -0.4 * seg(t, 1.7, 2.3);
         if (lk.gems[0]) lk.gems[0].visible = t < 3.0;
         drop(s0.group, t, 1.4); drop(k1.group, t, 2.4); drop(nb.group, t, 2.8); drop(lk.group, t, 3.6);
+      };
+    } else if (type === 'fuel') {
+      // Un bidón grande flotando y girando sobre su bloque
+      const base = tile(0);
+      const can = makeCell(); can.scale.setScalar(2.2); sc.add(can);
+      pl.visible = false;
+      cam.lookAt(0, 0.35, 0); const h2 = 1.25; cam.top = h2; cam.bottom = -h2; cam.left = -h2 * aspect; cam.right = h2 * aspect; cam.updateProjectionMatrix();
+      T = 1000;
+      update = (t, dt, time) => {
+        can.rotation.y = time * 1.4; can.position.set(0, 0.75 + Math.sin(time * 2.2) * 0.08, 0);
+        base.group.position.y = Math.sin(time * 1.1) * 0.03;
+        if (can.material && can.material.emissive) can.material.emissiveIntensity = 0.45 + 0.25 * Math.sin(time * 3);
       };
     } else if (type === 'layers') {
       // Bloque de 2 capas: al salir pierde la de arriba; al volver a salir, cae entero
@@ -4118,6 +4131,7 @@
       };
       Object.assign(builds, {
         'blk-normal': blk({ kind: 'normal', passes: 2, coins: 1 }),
+        'blk-fuel': g => { const c = makeCell(); c.scale.setScalar(1.9); c.position.y = -0.06; g.add(c); g.userData.rot = [0.25, -0.6, 0]; },
         'blk-oneway': blk({ kind: 'oneway', dir: 'E' }),
         'blk-ice': blk({ kind: 'ice' }),
         'blk-portal': blk({ kind: 'portal', color: 'a' }),
@@ -4138,6 +4152,7 @@
       document.documentElement.style.setProperty('--coin-img', `url(${urls.coin})`);
       document.documentElement.style.setProperty('--star-img', `url(${urls.star})`);
       document.documentElement.style.setProperty('--blk-layers', `url(${urls['blk-normal']})`);
+      document.documentElement.style.setProperty('--blk-fuel', `url(${urls['blk-fuel']})`);
       for (const k of ['oneway', 'ice', 'portal', 'key']) document.documentElement.style.setProperty('--blk-' + k, `url(${urls['blk-' + k]})`);
     } catch (e) {}
   })();
