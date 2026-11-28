@@ -288,7 +288,15 @@
   .confirm .row2 { display: flex; gap: 8px; } .confirm .row2 button { flex: 1; }
   .sheet hr { width: 100%; border: none; border-top: 1px solid var(--line); margin: 2px 0; }
   /* Logros */
-  #achievements { background: rgba(31, 51, 70, 0.35); }
+  #achievements, #blocks { background: rgba(31, 51, 70, 0.35); }
+  #blocks .sheet { width: min(460px, 100%); max-height: calc(100% - 40px); overflow: hidden; }
+  #blocks .sub { font-size: 13px; color: var(--muted); margin-top: -6px; }
+  .blk-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: 100%; overflow-y: auto; padding: 2px; }
+  .blk-list button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 8px 12px; }
+  .blk-list .i3d { font-size: 84px; }
+  .blk-list b { font-family: var(--font-display); font-weight: 400; font-size: 16px; }
+  .home-row { display: grid; grid-template-columns: repeat(4, 96px); gap: 10px; }
+  @media (max-width: 440px) { .home-row { grid-template-columns: repeat(2, 120px); } }
   #achievements .sheet { width: min(460px, 100%); max-height: calc(100% - 40px); overflow: hidden; }
   .ach-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 10px; width: 100%; overflow-y: auto; padding: 2px; }
   @media (max-width: 420px) { .ach-list { grid-template-columns: 1fr; } }
@@ -473,6 +481,7 @@
   <div class="home-row">
     <button id="settingsBtn" class="tool"><span class="ico"><i class="i3d" data-ico="gear"></i></span><span class="lbl" data-i18n="settings">Ajustes</span></button>
     <button id="achBtn" class="tool"><span class="ico"><i class="i3d" data-ico="trophy"></i></span><span class="lbl" data-i18n="achievements">Logros</span></button>
+    <button id="blocksBtn" class="tool"><span class="ico"><i class="i3d" data-ico="blk-normal"></i></span><span class="lbl" data-i18n="blocksBtn">Bloques</span></button>
     <button id="editorBtn" class="tool"><span class="ico"><i class="i3d" data-ico="pencil"></i></span><span class="lbl">Editor</span></button>
   </div>
 </div>
@@ -569,6 +578,15 @@
       <div class="row2"><button id="resetNo" data-i18n="cancel">Cancelar</button><button id="resetYes" class="danger solid" data-i18n="resetYes">Borrar</button></div>
     </div>
     <button id="setClose" class="primary" data-i18n="done">Listo</button>
+  </div>
+</div>
+
+<div id="blocks" class="screen overlay" hidden>
+  <div class="sheet" role="dialog" aria-labelledby="blkTitle">
+    <h2 id="blkTitle" data-i18n="blocksBtn">Bloques</h2>
+    <div class="sub" data-i18n="blocksSub">Toca un bloque para ver cómo funciona.</div>
+    <div class="blk-list" id="blkList"></div>
+    <button id="blkClose" class="primary" data-i18n="close">Cerrar</button>
   </div>
 </div>
 
@@ -2349,7 +2367,7 @@
       resetConfirm: '¿Seguro? Se perderán estrellas, monedas y logros.', cancel: 'Cancelar', resetYes: 'Borrar', done: 'Listo', close: 'Cerrar',
       resetDone: 'Progreso borrado', resetDoneS: 'Empiezas de cero.', achCount: '{n} de {t} descubiertos',
       swipe: 'Desliza en esa dirección', useKeys: 'Pulsa {k} para moverte',
-      m_oneway_t: '➜ Sentido único', m_oneway: 'Solo puedes entrar en esta casilla moviéndote en la dirección de la flecha. Las vallas bloquean los otros lados.',
+      blocksBtn: 'Bloques', blocksSub: 'Toca un bloque para ver cómo funciona.', m_oneway_t: '➜ Sentido único', m_oneway: 'Solo puedes entrar en esta casilla moviéndote en la dirección de la flecha. Las vallas bloquean los otros lados.',
       m_ice_t: '❄ Hielo', m_ice: 'Al pisar el hielo resbalas hasta la casilla siguiente. Se rompe al pasar, y si detrás hay un hueco, caes al vacío.',
       m_portal_t: '◎ Portales', m_portal: 'Entra en un portal y saldrás por el de su mismo color. Los dos desaparecen después.',
       m_key_t: '● Interruptores', m_key: 'Las barreras no dejan pasar. Pisa el botón de su mismo color para bajarlas. Dentro también hay celdas de combustible.',
@@ -2377,7 +2395,7 @@
       resetConfirm: 'Are you sure? Stars, coins and achievements will be lost.', cancel: 'Cancel', resetYes: 'Erase', done: 'Done', close: 'Close',
       resetDone: 'Progress erased', resetDoneS: 'Starting from scratch.', achCount: '{n} of {t} discovered',
       swipe: 'Swipe that way', useKeys: 'Press {k} to move',
-      m_oneway_t: '➜ One way', m_oneway: 'You can only enter this tile moving in the direction of the arrow. The fences block the other sides.',
+      blocksBtn: 'Blocks', blocksSub: 'Tap a block to see how it works.', m_oneway_t: '➜ One way', m_oneway: 'You can only enter this tile moving in the direction of the arrow. The fences block the other sides.',
       m_ice_t: '❄ Ice', m_ice: 'Step on ice and you slide to the next tile. It breaks behind you, and if there is a gap after it, you fall into the void.',
       m_portal_t: '◎ Portals', m_portal: 'Enter a portal and you come out of the one with the same color. Both disappear afterwards.',
       m_key_t: '● Switches', m_key: 'Barriers block the way. Step on the button of the same color to lower them. There are fuel cells inside too.',
@@ -2421,6 +2439,19 @@
       return `<div class="ach"><span class="aico">${a.icon === '★' ? '<i class="i3d" data-ico="star" style="--img:var(--star-img)"></i>' : a.icon}</span><div><b>${name}</b><small>${desc}</small></div></div>`;
     }).join('');
   }
+  // Tipos de bloque: lista con su modelo y, al tocarlo, la misma animación que explica la mecánica en el juego
+  const BLOCK_TYPES = ['oneway', 'ice', 'portal', 'key'];
+  function renderBlocks() {
+    $('blkList').innerHTML = BLOCK_TYPES.map(k => `<button type="button" data-k="${k}"><i class="i3d" data-ico="blk-${k}" style="--img:var(--blk-${k})"></i><b>${tr('m_' + k + '_t').replace(/^\S+\s/, '')}</b></button>`).join('');
+  }
+  $('blkList').addEventListener('click', e => {
+    const b = e.target.closest('button[data-k]'); if (!b) return;
+    const k = b.dataset.k, prev = phase;
+    openModal(tr(`m_${k}_t`), `<canvas id="demoCanvas"></canvas><p>${tr('m_' + k)}</p>`,
+      [{ label: tr('ok'), primary: true, onClick: () => { phase = prev; } }], () => startDemo(k));
+  });
+  $('blocksBtn').addEventListener('click', () => { renderBlocks(); $('blocks').hidden = false; $('blkClose').focus(); });
+  $('blkClose').addEventListener('click', () => { $('blocks').hidden = true; });
   $('achBtn').addEventListener('click', () => { renderAchievements(); $('achievements').hidden = false; $('achClose').focus(); });
   $('achClose').addEventListener('click', () => { $('achievements').hidden = true; });
 
@@ -4027,12 +4058,26 @@
           r.rotation.z = -0.6; g.add(r);
         },
       });
+      const blk = (cell) => g => {
+        const saved = theme; theme = THEMES.cielo;
+        const c = Object.assign({ key: 'icon-' + cell.kind, coins: 0, passes: 1, green: 0x86c95a }, cell); c.base = c.base || c.kind;
+        const t = makeTile(c); theme = saved;
+        t.scale.setScalar(0.5); t.position.y = 0.3; g.add(t);
+        g.userData.rot = [ELEV, -Math.PI / 4, 0];
+      };
+      Object.assign(builds, {
+        'blk-normal': blk({ kind: 'normal', passes: 2, coins: 1 }),
+        'blk-oneway': blk({ kind: 'oneway', dir: 'E' }),
+        'blk-ice': blk({ kind: 'ice' }),
+        'blk-portal': blk({ kind: 'portal', color: 'a' }),
+        'blk-key': blk({ kind: 'key', color: '1' }),
+      });
       const urls = {};
       for (const [k, build] of Object.entries(builds)) {
         const sc = new THREE.Scene();
         sc.add(new THREE.HemisphereLight(0xffffff, 0x8090a0, 0.85));
         const dl = new THREE.DirectionalLight(0xffffff, 0.9); dl.position.set(-2, 3, 4); sc.add(dl);
-        const g = new THREE.Group(); build(g); g.rotation.set(0.32, -0.45, 0); sc.add(g);
+        const g = new THREE.Group(); build(g); g.rotation.set(...(g.userData.rot || [0.32, -0.45, 0])); sc.add(g);
         const cam = new THREE.OrthographicCamera(-0.56, 0.56, 0.56, -0.56, 0.1, 10); cam.position.set(0, 0, 3);
         r.setClearColor(0, 0); r.clear(); r.render(sc, cam);
         urls[k] = cv.toDataURL('image/png');
@@ -4041,6 +4086,7 @@
       document.querySelectorAll('.i3d[data-ico]').forEach(el => el.style.setProperty('--img', `url(${urls[el.dataset.ico]})`));
       document.documentElement.style.setProperty('--coin-img', `url(${urls.coin})`);
       document.documentElement.style.setProperty('--star-img', `url(${urls.star})`);
+      for (const k of ['oneway', 'ice', 'portal', 'key']) document.documentElement.style.setProperty('--blk-' + k, `url(${urls['blk-' + k]})`);
     } catch (e) {}
   })();
   // Icono del tanque: el mismo bidón del juego, renderizado una vez a una imagen
