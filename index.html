@@ -105,7 +105,9 @@
 
   /* ---------- Cabecera de juego: botones redondeados con relieve e iconos 3D ---------- */
   .i3d { display: inline-block; width: 1em; height: 1em; background: center / contain no-repeat var(--img, none); flex: none; vertical-align: middle; }
-  .coin { background: center / contain no-repeat var(--coin-img, radial-gradient(circle at 35% 35%, #ffe680, #e0a800 70%)); box-shadow: none; border-radius: 0; }
+  .coin { background: center / contain no-repeat var(--coin-img, radial-gradient(circle at 35% 35%, #ffe680, #e0a800 70%)) !important; box-shadow: none !important; border-radius: 0 !important; }
+  .stat .coin { width: 20px; height: 20px; }
+  #resCoins .coin { width: 22px; height: 22px; }
   .hud-main .panel, .iconbtn, .tool { border-radius: 22px; border: 2px solid rgba(255, 255, 255, 0.85);
     background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(226, 238, 248, 0.88));
     box-shadow: 0 3px 0 rgba(31, 51, 70, 0.14), 0 8px 18px rgba(31, 51, 70, 0.12); }
@@ -234,7 +236,7 @@
   .stats { display: flex; gap: 10px; }
   .stat { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: var(--panel);
     border: 1px solid var(--line); font-family: var(--font-display); font-size: 15px; font-variant-numeric: tabular-nums; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
-  .stat .sicon { color: var(--star); font-size: 17px; line-height: 1; }
+  .stat .sicon { font-size: 20px; line-height: 1; display: flex; }
   .big { font-size: 22px; padding: 18px 48px; border-radius: 14px; letter-spacing: 0.06em; }
   .primary { background: var(--ink); color: #fff; border-color: var(--ink); }
   .primary:hover { background: #2c4a66; color: #fff; }
@@ -261,8 +263,9 @@
   .sheet h2 { margin: 0; font-family: var(--font-display); font-size: 24px; letter-spacing: 0.06em; }
   .sheet .sub { margin: -8px 0 0; color: var(--muted); font-size: 14px; }
   .res-stars { display: flex; gap: 10px; font-size: 52px; line-height: 1; }
-  .res-stars span { color: var(--star-off); transform: scale(0.6); transition: transform 0.25s cubic-bezier(.3,1.6,.5,1), color 0.2s; }
-  .res-stars span.got { color: var(--star); transform: scale(1); }
+  .res-stars span { display: flex; filter: grayscale(1) opacity(0.35); transform: scale(0.6); transition: transform 0.25s cubic-bezier(.3,1.6,.5,1), filter 0.2s; }
+  .res-stars span.got { filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.2)); transform: scale(1); }
+  .res-stars span:nth-child(2) { margin-top: -14px; }   /* las tres en arco, como en el mapa */
   .res-coins { display: flex; align-items: center; gap: 8px; font-family: var(--font-display); font-size: 16px; min-height: 22px; }
   .res-actions { display: flex; gap: 8px; width: 100%; }
   .res-actions button { flex: 1; padding: 12px 6px; font-size: 13px; }
@@ -469,7 +472,7 @@
   <div id="mapPins"></div>
   <div class="map-top">
     <button id="mapBack" data-i18n="home">‹ Inicio</button>
-    <div class="stats"><span class="stat"><span class="coin"></span><span id="mapCoins">0</span></span><span class="stat"><span class="sicon">★</span><span id="mapStars">0</span></span></div>
+    <div class="stats"><span class="stat"><span class="coin"></span><span id="mapCoins">0</span></span><span class="stat"><span class="sicon"><i class="i3d" data-ico="star"></i></span><span id="mapStars">0</span></span></div>
   </div>
 </div>
 
@@ -533,7 +536,7 @@
   <div class="sheet" role="dialog" aria-labelledby="resTitle">
     <h2 id="resTitle">Nivel 1</h2>
     <p class="sub" data-i18n="cleared">¡Superado!</p>
-    <div class="res-stars" id="resStars"><span>★</span><span>★</span><span>★</span></div>
+    <div class="res-stars" id="resStars"><span><i class="i3d" data-ico="star"></i></span><span><i class="i3d" data-ico="star"></i></span><span><i class="i3d" data-ico="star"></i></span></div>
     <div class="res-coins" id="resCoins"></div>
     <div class="res-actions">
       <button id="resLevels" data-i18n="levels">Niveles</button>
@@ -2399,7 +2402,7 @@
     $('achList').innerHTML = ACHIEVEMENTS.map(a => {
       if (!prog.ach[a.id]) return '<div class="ach no"><span class="aico">?</span><div><b>???</b><small>&nbsp;</small></div></div>';
       const [name, desc] = achText(a);
-      return `<div class="ach"><span class="aico">${a.icon}</span><div><b>${name}</b><small>${desc}</small></div></div>`;
+      return `<div class="ach"><span class="aico">${a.icon === '★' ? '<i class="i3d" data-ico="star" style="--img:var(--star-img)"></i>' : a.icon}</span><div><b>${name}</b><small>${desc}</small></div></div>`;
     }).join('');
   }
   $('achBtn').addEventListener('click', () => { renderAchievements(); $('achievements').hidden = false; $('achClose').focus(); });
@@ -3888,10 +3891,15 @@
           g.add(M(new THREE.BoxGeometry(0.04, 0.2, 0.03), std(0xe0463c), 0, 0.07, 0.09), M(new THREE.BoxGeometry(0.15, 0.04, 0.03), rim, 0.06, 0, 0.09));
         },
         star: g => { const st = M(MAP_STAR_GEO, GOLD); st.scale.setScalar(0.54); g.add(st); },
-        coin: g => {
-          const c = std(0xffc93a, { emissive: 0x8a5a00, emissiveIntensity: 0.25, metalness: 0.4, roughness: 0.3 });
-          g.add(M(new THREE.CylinderGeometry(0.4, 0.4, 0.12, 40), c, 0, 0, 0, Math.PI / 2));
-          g.add(M(new THREE.CylinderGeometry(0.27, 0.27, 0.14, 40), std(0xe8a400, { metalness: 0.4, roughness: 0.35 }), 0, 0, 0, Math.PI / 2));
+        coin: g => {   // moneda gruesa vista algo de lado (se ve el canto), con borde en relieve y una estrella en la cara
+          const c = std(0xffcf3d, { emissive: 0xb07a00, emissiveIntensity: 0.35, metalness: 0.1, roughness: 0.35 });
+          const edge = std(0xe8a200, { emissive: 0x7a4e00, emissiveIntensity: 0.3, metalness: 0.1, roughness: 0.4 });
+          const coin = new THREE.Group();
+          coin.add(M(new THREE.CylinderGeometry(0.42, 0.42, 0.16, 48), edge, 0, 0, 0, Math.PI / 2));
+          coin.add(M(new THREE.CylinderGeometry(0.4, 0.4, 0.17, 48), c, 0, 0, 0, Math.PI / 2));
+          coin.add(M(new THREE.TorusGeometry(0.33, 0.03, 8, 40), edge, 0, 0, 0.09));
+          const st = M(MAP_STAR_GEO, edge, 0, 0, 0.09); st.scale.set(0.17, 0.17, 0.08); coin.add(st);
+          coin.rotation.y = 0.55; g.add(coin);
         },
         hint: g => { const st = M(MAP_STAR_GEO, GOLD); st.scale.setScalar(0.5); st.rotation.z = 0.25; g.add(st);
           for (const [x, y] of [[-0.42, 0.38], [0.44, 0.34], [0.42, -0.36]]) g.add(M(new THREE.OctahedronGeometry(0.06), GOLD, x, y, 0)); },   // destellos
@@ -3956,6 +3964,7 @@
       r.dispose(); if (r.forceContextLoss) r.forceContextLoss();
       document.querySelectorAll('.i3d[data-ico]').forEach(el => el.style.setProperty('--img', `url(${urls[el.dataset.ico]})`));
       document.documentElement.style.setProperty('--coin-img', `url(${urls.coin})`);
+      document.documentElement.style.setProperty('--star-img', `url(${urls.star})`);
     } catch (e) {}
   })();
   // Icono del tanque: el mismo bidón del juego, renderizado una vez a una imagen
