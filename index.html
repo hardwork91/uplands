@@ -1193,10 +1193,16 @@
       }
     }
   }
+  // Al entrar se gasta el paso, pero la capa de arriba sigue bajo tus pies: cae cuando sales hacia el siguiente bloque
   function usePass(c) {
     const before = c.passes ?? 1;
     c.passes = Math.max(0, before - 1);
-    if (before >= 2 && c.passFx && c.passFx.children.length) {
+    c.layerPending = before >= 2 && c.passFx && c.passFx.children.length > 0;
+  }
+  function dropPendingLayer(c) {
+    if (!c || !c.layerPending) return;
+    c.layerPending = false;
+    if (c.passFx && c.passFx.children.length) {
       const top = c.passFx.children[c.passFx.children.length - 1];
       world.attach(top); dropObject(top);
       Snd.sfx.fall();
@@ -1725,8 +1731,9 @@
     const ices = res.ices.map(k => cells[k]);
     ices.forEach(c => { c.passes = Math.max(0, (c.passes ?? 1) - 1); if (c.passes <= 0) delete cells[c.key]; });
 
-    // La casilla que dejas se cae si ya no tiene gemas
+    // La casilla que dejas se cae si ya no le quedan pasos; si le quedan, pierde la capa que pisabas
     if (cur.passes <= 0) { delete cells[cur.key]; dropObject(cur.group); Snd.sfx.fall(); }
+    else dropPendingLayer(cur);
 
     phase = 'moving';
     player.rotation.y = YAW[d];
