@@ -8,6 +8,7 @@
 //   + hielo (1 paso) · +2 hielo de 2 pasos: resbalas a la casilla siguiente; si detrás hay hueco, caes
 //   a b portales en pares (entras por uno y sales por el otro; los dos desaparecen)
 //   K1 interruptor del color 1 (1 paso, sin bidón) · L1 barrera del color 1 (1 paso, con bidón)
+//   # piedra: nunca cae y se puede pisar todas las veces que quieras (sin bidón)
 const DIRS = { N: [0, -1], S: [0, 1], E: [1, 0], W: [-1, 0] };
 const ARROW = { '^': 'N', 'v': 'S', '>': 'E', '<': 'W' };
 
@@ -21,6 +22,7 @@ function parse(rows) {
     else if (ARROW[t]) cells[k] = { kind: 'oneway', fuel: 0, passes: 1, dir: ARROW[t] };
     else if (/^[a-z]$/.test(t)) cells[k] = { kind: 'portal', fuel: 0, passes: 1, color: t };
     else if (/^\+(2)?$/.test(t)) cells[k] = { kind: 'ice', fuel: 0, passes: t === '+2' ? 2 : 1 };
+    else if (t === '#') cells[k] = { kind: 'stone', fuel: 0, passes: Infinity };
     else if (/^K\d$/.test(t)) cells[k] = { kind: 'key', fuel: 0, passes: 1, color: t[1] };
     else if (/^L\d(:\d)?$/.test(t)) cells[k] = { kind: 'lock', fuel: 1, passes: 1, color: t[1] };   // barreras: siempre 1 paso
     else throw new Error('ficha desconocida: ' + t);
@@ -45,7 +47,7 @@ function step(s, p, d) {
   if (n[p].passes <= 0) delete n[p];
   for (const k of ices) { const left = n[k].passes - 1; if (left <= 0) delete n[k]; else n[k] = { ...n[k], passes: left }; }
   if (t.kind === 'portal') { delete n[tk]; n[t.pair] = { kind: 'normal', fuel: 0, passes: 0 }; return [n, t.pair]; }
-  n[tk] = { ...t, kind: 'normal', fuel: 0, passes: Math.max(0, t.passes - 1) };
+  n[tk] = { ...t, kind: t.kind === 'stone' ? 'stone' : 'normal', fuel: 0, passes: Math.max(0, t.passes - 1) };
   if (t.kind === 'key') for (const k in n) if (n[k].kind === 'lock' && n[k].color === t.color) n[k] = { ...n[k], kind: 'normal' };
   return [n, tk];
 }
@@ -55,8 +57,14 @@ const fuelLeft = s => { let f = 0; for (const k in s) f += s[k].fuel; return f; 
 function solve(rows, limit = 1e6, maxSols = 1e9) {
   const { cells, start } = parse(rows);
   let sols = 0, first = null, nodes = 0, deadEnds = 0;
+  const onPath = new Set();   // con la piedra se puede volver a un estado ya visto: se corta el bucle
+  const sig = (s, p) => p + '|' + Object.keys(s).sort().map(k => k + ':' + s[k].fuel + '.' + s[k].passes + s[k].kind[0]).join(';');
   function rec(s, p, path) {
     if (++nodes > limit || sols >= maxSols) return;
+    const g = sig(s, p); if (onPath.has(g)) return; onPath.add(g);
+    try { return rec2(s, p, path); } finally { onPath.delete(g); }
+  }
+  function rec2(s, p, path) {
     if (fuelLeft(s) === 0) { sols++; if (!first) first = path.join(''); return; }
     let moved = false;
     for (const d of Object.keys(DIRS)) {

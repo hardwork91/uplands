@@ -379,7 +379,7 @@
   .sw, .tilecell { position: relative; border-radius: 6px; }
   .t-empty { background: rgba(255,255,255,0.25); border: 1px dashed rgba(31,51,70,0.3); }
   .t-S { background: #ffe27a; } .t-1 { background: #86c95a; } .t-2 { background: #6ba148; color: #fff; } .t-3 { background: #56813a; color: #fff; }
-  .t-arrow { background: #d8c79a; } .t-ice { background: #bfe8f7; } .t-ice2 { background: #8fc3dc; }
+  .t-stone { background: #8e8b86; color: #4a4640; } .t-arrow { background: #d8c79a; } .t-ice { background: #bfe8f7; } .t-ice2 { background: #8fc3dc; }
   .t-a { background: #b48cf8; color: #fff; } .t-b { background: #ffa868; }
   .t-K1, .t-L1 { --kc: #f2b632; } .t-K2, .t-L2 { --kc: #e0559f; } .t-K3, .t-L3 { --kc: #2fb6a5; }
   .t-K1, .t-K2, .t-K3 { background: radial-gradient(circle, var(--kc) 42%, #86c95a 45%); }
@@ -860,6 +860,13 @@
       '< + a S 1 L1 K1',
       '1 + 1 ^ 1 K2 .',
       '. b 1 1 L2 1 .'] },
+    { name: 'Roca firme', time: 34, hint: 'La piedra no se cae: úsala para volver y tomar otro camino.', rows: [
+      '. . . 1 1 .',
+      '. . . 1 1 .',
+      'S 1 1 # 1 .',
+      '. . . 1 . 1',
+      '. . . 1 1 1',
+    ] }
   ];
 
   const DIRS = { N: [0, -1], S: [0, 1], E: [1, 0], W: [-1, 0] };
@@ -1183,8 +1190,8 @@
   // Capas + color: por cada paso de más hay una losa apilada encima, y la casilla es más oscura.
   // Al entrar se gasta un paso: la losa de arriba se desprende y la casilla se aclara un nivel.
   const passShade = n => Math.pow(0.8, Math.max(0, (n ?? 1) - 1));
-  const grassy = c => c.base !== 'lock' && c.kind !== 'oneway' && c.kind !== 'ice';
-  const showsPasses = c => c.kind === 'normal' || c.kind === 'lock' || c.kind === 'key' || c.kind === 'portal' || c.kind === 'ice';
+  const grassy = c => c.base !== 'lock' && c.base !== 'stone' && c.kind !== 'oneway' && c.kind !== 'ice';
+  const showsPasses = c => c.kind !== 'stone' && (c.kind === 'normal' || c.kind === 'lock' || c.kind === 'key' || c.kind === 'portal' || c.kind === 'ice');
   function buildPassFx(c) {
     const g = c.group; if (!g) return;
     if (c.passFx) { g.remove(c.passFx); c.passFx = null; }
@@ -1222,6 +1229,7 @@
   }
   // Al entrar se gasta el paso, pero la capa de arriba sigue bajo tus pies: cae cuando sales hacia el siguiente bloque
   function usePass(c) {
+    if (c.kind === 'stone') return;   // la piedra no gasta pasos
     const before = c.passes ?? 1;
     c.passes = Math.max(0, before - 1);
     c.layerPending = before >= 2 && c.passFx && c.passFx.children.length > 0;
@@ -1242,12 +1250,12 @@
     const rnd = rngFor(cell.key + ':' + (cell.base || cell.kind));
     const r = (a, b) => a + rnd() * (b - a);
     const d = new Deco();
-    const ice = cell.kind === 'ice', lock = cell.base === 'lock', path = cell.kind === 'oneway';
-    const grassy = !ice && !lock && !path;
+    const ice = cell.kind === 'ice', lock = cell.base === 'lock', path = cell.kind === 'oneway', stone = cell.base === 'stone';
+    const grassy = !ice && !lock && !path && !stone;
     const topCol = lock ? 0x9a9da0 : top;
-    const lip = ice ? 0x7cc4e6 : lock ? 0x8a8d90 : path ? 0xb9a473 : shade(top, 0.78);
-    const dirt = ice ? 0x4fb0e6 : 0x8a5a3b, dirtLight = ice ? 0x6cc0ee : 0xa06d48, dirtDark = ice ? 0x3a93c8 : 0x6f4630;
-    const rock = ice ? 0x3d8cc4 : 0x6e5b4e, rockDark = ice ? 0x2f78ad : 0x5a4a3f;
+    const lip = ice ? 0x7cc4e6 : lock ? 0x8a8d90 : path ? 0xb9a473 : stone ? 0x7a7772 : shade(top, 0.78);
+    const dirt = ice ? 0x4fb0e6 : stone ? 0x8f8a83 : 0x8a5a3b, dirtLight = ice ? 0x6cc0ee : stone ? 0xa29d95 : 0xa06d48, dirtDark = ice ? 0x3a93c8 : stone ? 0x77736d : 0x6f4630;
+    const rock = ice ? 0x3d8cc4 : stone ? 0x6f6b66 : 0x6e5b4e, rockDark = ice ? 0x2f78ad : stone ? 0x5d5955 : 0x5a4a3f;
     // borde que sobresale bajo la superficie, y "goteo" por los lados
     d.add(DG.box, lip, 0, -0.145, 0, 0, 0, 0, 0.985, 0.045, 0.985);
     for (let i = 0; i < 10; i++) {
@@ -1295,6 +1303,11 @@
       // grietas y cristales de escarcha
       for (let i = 0; i < 5; i++) d.add(DG.box, 0x5fb0d8, r(-0.3, 0.3), 0.005, r(-0.3, 0.3), 0, r(0, 3), 0, r(0.12, 0.3), 0.01, 0.012);
       for (let i = 0; i < 4; i++) d.add(DG.oct, 0xeefaff, [-0.38, 0.38][i % 2] + r(-0.04, 0.04), 0.03, [-0.38, 0.38][(i >> 1) % 2] + r(-0.04, 0.04), 0, r(0, 3), 0, 0.03, r(0.05, 0.09), 0.03);
+    } else if (stone) {
+      // losas de piedra: juntas en cruz, grietas y algún guijarro
+      d.add(DG.box, 0x6f6c67, 0, 0.004, 0, 0, 0, 0, 0.9, 0.008, 0.025); d.add(DG.box, 0x6f6c67, 0, 0.004, 0, 0, 0, 0, 0.025, 0.008, 0.9);
+      for (let i = 0; i < 4; i++) d.add(DG.box, 0x7b7873, r(-0.35, 0.35), 0.005, r(-0.35, 0.35), 0, r(0, 3), 0, r(0.08, 0.18), 0.008, 0.014);
+      for (let i = 0; i < 3; i++) d.add(DG.oct, [0x6f6c67, 0xa9a59f, 0x85827c][i], r(-0.38, 0.38), 0.015, r(-0.38, 0.38), 0, r(0, 3), 0, 0.035, 0.02, 0.03);
     } else if (lock) {
       for (const x of [-0.38, 0.38]) for (const z of [-0.38, 0.38]) d.add(DG.cyl, 0x6f7377, x, 0.006, z, 0, 0, 0, 0.022, 0.012, 0.022);
     }
@@ -1303,14 +1316,15 @@
 
   function makeTile(cell) {
     const g = new THREE.Group();
-    const top = cell.kind === 'oneway' ? 0xd8c79a : cell.kind === 'ice' ? 0xbfe8f7 : cell.base === 'lock' ? 0xffffff : shade(cell.green || randomGreen(), passShade(cell.passes));
+    const stone = cell.base === 'stone';
+    const top = stone ? 0x8e8b86 : cell.kind === 'oneway' ? 0xd8c79a : cell.kind === 'ice' ? 0xbfe8f7 : cell.base === 'lock' ? 0xffffff : shade(cell.green || randomGreen(), passShade(cell.passes));
     const ice = cell.kind === 'ice';
     // El hielo es un bloque azul entero (superficie brillante, cuerpo y raíz azulados)
     const iceMat = (c, e) => new THREE.MeshStandardMaterial({ color: c, emissive: e, emissiveIntensity: 0.2, roughness: 0.35, metalness: 0.1 });
     const parts = [
       [G.grass, ice ? iceMat(0x8fcfec, 0x2a6f99) : cell.base === 'lock' ? concreteMat : lam(top), -0.07],
-      [G.dirtSide, ice ? iceMat(0x4fb0e6, 0x1a6fa8) : lam(0x8a5a3b), -0.34],
-      [G.rock, ice ? iceMat(0x3d8cc4, 0x123f66) : lam(0x6e5b4e), -0.9],
+      [G.dirtSide, ice ? iceMat(0x4fb0e6, 0x1a6fa8) : stone ? lam(0x76736e) : lam(0x8a5a3b), -0.34],
+      [G.rock, ice ? iceMat(0x3d8cc4, 0x123f66) : stone ? lam(0x6f6b66) : lam(0x6e5b4e), -0.9],
     ];
     for (const [geo, mat, y] of parts) {
       const m = new THREE.Mesh(geo, mat);
@@ -1602,6 +1616,7 @@
       else if (t === '+' || t === '+2') { c.kind = 'ice'; c.passes = t === '+2' ? 2 : 1; }   // hielo: 1 o 2 pasos
       else if (/^K\d$/.test(t)) { c.kind = 'key'; c.color = t[1]; }
       else if (/^L\d$/.test(t)) { c.kind = 'lock'; c.color = t[1]; c.passes = 1; c.coins = 1; }   // barreras: siempre 1 paso
+      else if (t === '#') { c.kind = 'stone'; c.passes = Infinity; }   // piedra: nunca cae, sin bidón
       c.base = c.kind; c.green = randomGreen();
       remaining += c.coins;
       cells[c.key] = c;
@@ -2171,7 +2186,7 @@
     if (n[p].passes <= 0) delete n[p];
     res.ices.forEach(k => { const left = (n[k].passes ?? 1) - 1; if (left <= 0) delete n[k]; else n[k] = { ...n[k], passes: left }; });
     if (t.kind === 'portal') { delete n[tk]; n[t.pair] = { kind: 'normal', coins: 0, passes: 0 }; return [n, t.pair, first]; }
-    const t2 = { ...t, kind: 'normal' };
+    const t2 = { ...t, kind: t.kind === 'stone' ? 'stone' : 'normal' };
     if (t2.coins > 0) t2.coins--;
     t2.passes = Math.max(0, (t2.passes ?? 1) - 1);
     n[tk] = t2;
@@ -2185,6 +2200,7 @@
     const sig = p + '|' + Object.keys(s).sort().map(k => k + ':' + s[k].coins + '.' + s[k].passes + s[k].kind[0]).join(';');
     if (memo.has(sig)) return memo.get(sig);
     if (--budget.n < 0) return false;
+    memo.set(sig, false);   // en curso: con la piedra se puede volver al mismo estado (evita bucles)
     let ok = false;
     for (const d of Object.keys(DIRS)) {
       const r = step(s, p, d);
@@ -2367,7 +2383,7 @@
       resetConfirm: '¿Seguro? Se perderán estrellas, monedas y logros.', cancel: 'Cancelar', resetYes: 'Borrar', done: 'Listo', close: 'Cerrar',
       resetDone: 'Progreso borrado', resetDoneS: 'Empiezas de cero.', achCount: '{n} de {t} descubiertos',
       swipe: 'Desliza en esa dirección', useKeys: 'Pulsa {k} para moverte',
-      blocksBtn: 'Bloques', blocksSub: 'Toca un bloque para ver cómo funciona.', m_fuel_t: '⛽ Combustible', m_fuel: 'Recoge todos los bidones de la isla para llenar el tanque de tu mochila cohete. Cuando tengas todos, ¡despegas hacia el siguiente salto!', m_layers_t: '▤ Varias capas', m_layers: 'Cada capa es un paso más. Al salir del bloque pierde la capa de arriba; cuando ya no le quedan, cae entero. Sirven para cruzar dos veces el mismo bloque.', m_oneway_t: '➜ Sentido único', m_oneway: 'Solo puedes entrar en esta casilla moviéndote en la dirección de la flecha. Las vallas bloquean los otros lados.',
+      blocksBtn: 'Bloques', blocksSub: 'Toca un bloque para ver cómo funciona.', m_fuel_t: '⛽ Combustible', m_fuel: 'Recoge todos los bidones de la isla para llenar el tanque de tu mochila cohete. Cuando tengas todos, ¡despegas hacia el siguiente salto!', m_stone_t: '▦ Piedra', m_stone: 'La piedra nunca se cae: puedes pasar por ella todas las veces que quieras. No tiene combustible, pero te sirve para volver y cambiar de camino.', m_layers_t: '▤ Varias capas', m_layers: 'Cada capa es un paso más. Al salir del bloque pierde la capa de arriba; cuando ya no le quedan, cae entero. Sirven para cruzar dos veces el mismo bloque.', m_oneway_t: '➜ Sentido único', m_oneway: 'Solo puedes entrar en esta casilla moviéndote en la dirección de la flecha. Las vallas bloquean los otros lados.',
       m_ice_t: '❄ Hielo', m_ice: 'Al pisar el hielo resbalas hasta la casilla siguiente. Se rompe al pasar, y si detrás hay un hueco, caes al vacío.',
       m_portal_t: '◎ Portales', m_portal: 'Entra en un portal y saldrás por el de su mismo color. Los dos desaparecen después.',
       m_key_t: '● Interruptores', m_key: 'Las barreras no dejan pasar. Pisa el botón de su mismo color para bajarlas. Dentro también hay celdas de combustible.',
@@ -2395,7 +2411,7 @@
       resetConfirm: 'Are you sure? Stars, coins and achievements will be lost.', cancel: 'Cancel', resetYes: 'Erase', done: 'Done', close: 'Close',
       resetDone: 'Progress erased', resetDoneS: 'Starting from scratch.', achCount: '{n} of {t} discovered',
       swipe: 'Swipe that way', useKeys: 'Press {k} to move',
-      blocksBtn: 'Blocks', blocksSub: 'Tap a block to see how it works.', m_fuel_t: '⛽ Fuel', m_fuel: 'Collect every fuel can on the island to fill your rocket backpack. Once you have them all, you lift off to the next jump!', m_layers_t: '▤ Layers', m_layers: 'Each layer is one more step. When you leave the block it loses its top layer; when none are left, it falls. They let you cross the same block twice.', m_oneway_t: '➜ One way', m_oneway: 'You can only enter this tile moving in the direction of the arrow. The fences block the other sides.',
+      blocksBtn: 'Blocks', blocksSub: 'Tap a block to see how it works.', m_fuel_t: '⛽ Fuel', m_fuel: 'Collect every fuel can on the island to fill your rocket backpack. Once you have them all, you lift off to the next jump!', m_stone_t: '▦ Stone', m_stone: 'Stone never falls: you can cross it as many times as you like. It has no fuel, but it lets you come back and change direction.', m_layers_t: '▤ Layers', m_layers: 'Each layer is one more step. When you leave the block it loses its top layer; when none are left, it falls. They let you cross the same block twice.', m_oneway_t: '➜ One way', m_oneway: 'You can only enter this tile moving in the direction of the arrow. The fences block the other sides.',
       m_ice_t: '❄ Ice', m_ice: 'Step on ice and you slide to the next tile. It breaks behind you, and if there is a gap after it, you fall into the void.',
       m_portal_t: '◎ Portals', m_portal: 'Enter a portal and you come out of the one with the same color. Both disappear afterwards.',
       m_key_t: '● Switches', m_key: 'Barriers block the way. Step on the button of the same color to lower them. There are fuel cells inside too.',
@@ -2440,7 +2456,7 @@
     }).join('');
   }
   // Tipos de bloque: lista con su modelo y, al tocarlo, la misma animación que explica la mecánica en el juego
-  const BLOCK_TYPES = ['fuel', 'layers', 'oneway', 'ice', 'portal', 'key'];
+  const BLOCK_TYPES = ['fuel', 'layers', 'stone', 'oneway', 'ice', 'portal', 'key'];
   function renderBlocks() {
     $('blkList').innerHTML = BLOCK_TYPES.map(k => `<button type="button" data-k="${k}"><i class="i3d" data-ico="blk-${k}" style="--img:var(--blk-${k})"></i><b>${tr('m_' + k + '_t').replace(/^\S+\s/, '')}</b></button>`).join('');
   }
@@ -2526,7 +2542,7 @@
     prog.seen = prog.seen || {};
     const kinds = new Set(Object.values(cells).map(c => c.base));
     kinds.add('fuel');   // todos los niveles tienen bidones: es lo primero que se explica
-    const k = ['fuel', 'oneway', 'ice', 'portal', 'key'].find(m => kinds.has(m) && !prog.seen[m]);
+    const k = ['fuel', 'stone', 'oneway', 'ice', 'portal', 'key'].find(m => kinds.has(m) && !prog.seen[m]);
     if (!k) return false;
     prog.seen[k] = true; saveProg();
     openModal(tr(`m_${k}_t`), `<canvas id="demoCanvas"></canvas><p>${tr('m_' + k)}</p>`,
@@ -2688,6 +2704,24 @@
         base.group.position.y = Math.sin(time * 1.1) * 0.03;
         if (can.material && can.material.emissive) can.material.emissiveIntensity = 0.45 + 0.25 * Math.sin(time * 3);
       };
+    } else if (type === 'stone') {
+      // Cruza la piedra, vuelve a pasar por ella y sigue: la hierba cae detrás, la piedra se queda
+      const a = tile(-1), st = tile(0, { kind: 'stone', passes: Infinity }), b = tile(1), c2 = tile(0, {}, -1);
+      cam.position.add(new THREE.Vector3(0, 0, -0.4)); cam.lookAt(0, 0.05, -0.4);
+      const steps = [[0.6, [-1, 0], [0, 0]], [1.2, [0, 0], [1, 0]], [1.9, [1, 0], [0, 0]], [2.6, [0, 0], [0, -1]]];
+      const face = (p, q) => q[0] > p[0] ? YAW.E : q[0] < p[0] ? YAW.W : q[1] < p[1] ? YAW.N : YAW.S;
+      T = 3.8;
+      update = t => {
+        let at = [-1, 0], y = 0, yaw = YAW.E;
+        for (const [t0, p, q] of steps) {
+          if (t < t0) break;
+          const k = Math.min(1, (t - t0) / 0.22); yaw = face(p, q);
+          at = [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k]; y = Math.sin(Math.PI * k) * 0.32;
+        }
+        pl.position.set(at[0], y, at[1]); pl.rotation.y = yaw;
+        drop(a.group, t, 0.6); drop(b.group, t, 1.9);
+        st.group.position.y = t > 2.6 && t < 2.8 ? -0.03 * Math.sin((t - 2.6) / 0.2 * Math.PI) : 0;   // apenas se mueve
+      };
     } else if (type === 'layers') {
       // Bloque de 2 capas: al salir pierde la de arriba; al volver a salir, cae entero
       const s0 = tile(-1), mid = tile(0, { passes: 2 }), right = tile(1), back = tile(0, {}, -1);
@@ -2726,7 +2760,7 @@
   // ---------- Flujo de pantallas: inicio → mapa de mundos → juego ⇄ pausa → resultado ----------
   const DEV = location.hash === '#dev';   // con #dev en la dirección: todos los niveles desbloqueados
   const WORLDS = [
-    { id: 'cielo', name: 'Cielo', levels: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] },
+    { id: 'cielo', name: 'Cielo', levels: [0, 1, 2, 36, 3, 4, 5, 6, 7, 8, 9, 10, 11] },
     { id: 'dunas', name: 'Dunas', levels: [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23] },
     { id: 'escarcha', name: 'Escarcha', levels: [24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35] },
   ];
@@ -2736,7 +2770,8 @@
   const backFromLevel = () => (L === CUSTOM ? openEditor() : openMap(slotOfLevel(L)));
   const isDone = lv => lv !== null && best[lv] !== undefined;
   const slotUnlocked = k => DEV || k === 0 || (SLOTS[k].lv !== null && isDone(SLOTS[k - 1].lv));
-  const worldUnlocked = wi => slotUnlocked(wi * 12);
+  const wFirst = wi => SLOTS.findIndex(s => s.wi === wi), wLast = wi => wFirst(wi) + WORLDS[wi].levels.length - 1;
+  const worldUnlocked = wi => slotUnlocked(wFirst(wi));
   const totalStars = () => Object.values(best).reduce((a, b) => a + b, 0);
   const LOCK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 
@@ -2976,8 +3011,8 @@
     // nubes: una franja espesa entre mundos y algunas sueltas por todo el cielo
     const lastY = padY(SLOTS.length - 1);
     for (let wi = 0; wi < WORLDS.length; wi++) {
-      const y0 = padY(wi * 12);
-      const bandY = wi === 0 ? y0 - 2.2 : (padY(wi * 12 - 1) + y0) / 2;
+      const y0 = padY(wFirst(wi));
+      const bandY = wi === 0 ? y0 - 2.2 : (padY(wFirst(wi) - 1) + y0) / 2;
       for (let i = 0; i < (wi === 0 ? 8 : 4); i++) {
         const c = mapCloud(0.9 + Math.random() * 0.6);
         c.position.copy(behind(-9 + Math.random() * 16, 6 + Math.random() * 5, bandY - 0.8 + Math.random() * 1.6));
@@ -2994,7 +3029,7 @@
     map.particles = [];
     [['dunas', 0xffd98f, 0.6], ['escarcha', 0xffffff, 0.9]].forEach(([wid, col, op]) => {
       const wi = WORLDS.findIndex(w => w.id === wid);
-      const y0 = padY(wi * 12) - 1.5, y1 = padY(wi * 12 + 11) + 1.5;
+      const y0 = padY(wFirst(wi)) - 1.5, y1 = padY(wLast(wi)) + 1.5;
       const mat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op });
       for (let i = 0; i < 110; i++) {
         const m = new THREE.Mesh(pGeo, mat);
@@ -3020,7 +3055,7 @@
   // Colores del cielo y de la luz según la altura: se mezclan los de los mundos vecinos
   const _ca = new THREE.Color(), _cb = new THREE.Color();
   function mapSky(y) {
-    const centers = WORLDS.map((w, wi) => (padY(wi * 12) + padY(wi * 12 + 11)) / 2);
+    const centers = WORLDS.map((w, wi) => (padY(wFirst(wi)) + padY(wLast(wi))) / 2);
     let i = 0; while (i < centers.length - 2 && y > centers[i + 1]) i++;
     const t = Math.max(0, Math.min(1, (y - centers[i]) / (centers[i + 1] - centers[i])));
     const s = t * t * (3 - 2 * t);
@@ -3418,7 +3453,7 @@
     ['.', 'Vacío', 't-empty', ''], ['S', 'Inicio', 't-S', 'S'],
     ['1', '1 paso', 't-1', '1'], ['2', '2 pasos', 't-2', '2'], ['3', '3 pasos', 't-3', '3'],
     ['^', 'Flecha ↗', 't-arrow', '↑', '↗'], ['>', 'Flecha ↘', 't-arrow', '→', '↘'], ['v', 'Flecha ↙', 't-arrow', '↓', '↙'], ['<', 'Flecha ↖', 't-arrow', '←', '↖'],
-    ['+', 'Hielo', 't-ice', '❄'], ['+2', 'Hielo 2 pasos', 't-ice2', '❄2'],
+    ['+', 'Hielo', 't-ice', '❄'], ['+2', 'Hielo 2 pasos', 't-ice2', '❄2'], ['#', 'Piedra', 't-stone', '▦'],
     ['a', 'Portal A', 't-a', 'A'], ['b', 'Portal B', 't-b', 'B'],
     ['K1', 'Botón 1', 't-K1', ''], ['L1', 'Barrera 1', 't-L1', ''],
     ['K2', 'Botón 2', 't-K2', ''], ['L2', 'Barrera 2', 't-L2', ''],
@@ -3456,6 +3491,7 @@
       else if (ARROW[t]) { c.kind = 'oneway'; c.dir = ARROW[t]; }
       else if (/^[a-z]$/.test(t)) { c.kind = 'portal'; c.color = t; }
       else if (t === '+' || t === '+2') { c.kind = 'ice'; c.passes = t === '+2' ? 2 : 1; }
+      else if (t === '#') { c.kind = 'stone'; c.passes = Infinity; }
       else if (/^K\d$/.test(t)) { c.kind = 'key'; c.color = t[1]; }
       else if (/^L\d$/.test(t)) { c.kind = 'lock'; c.color = t[1]; c.coins = 1; }
       s[k] = c;
@@ -4136,6 +4172,7 @@
         'blk-ice': blk({ kind: 'ice' }),
         'blk-portal': blk({ kind: 'portal', color: 'a' }),
         'blk-key': blk({ kind: 'key', color: '1' }),
+        'blk-stone': blk({ kind: 'stone', passes: Infinity }),
       });
       const urls = {};
       for (const [k, build] of Object.entries(builds)) {
@@ -4153,7 +4190,7 @@
       document.documentElement.style.setProperty('--star-img', `url(${urls.star})`);
       document.documentElement.style.setProperty('--blk-layers', `url(${urls['blk-normal']})`);
       document.documentElement.style.setProperty('--blk-fuel', `url(${urls['blk-fuel']})`);
-      for (const k of ['oneway', 'ice', 'portal', 'key']) document.documentElement.style.setProperty('--blk-' + k, `url(${urls['blk-' + k]})`);
+      for (const k of ['oneway', 'ice', 'portal', 'key', 'stone']) document.documentElement.style.setProperty('--blk-' + k, `url(${urls['blk-' + k]})`);
     } catch (e) {}
   })();
   // Icono del tanque: el mismo bidón del juego, renderizado una vez a una imagen
