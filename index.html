@@ -296,7 +296,6 @@
   .blk-list .i3d { font-size: 84px; }
   .blk-list b { font-family: var(--font-display); font-weight: 400; font-size: 16px; }
   .home-row { display: grid; grid-template-columns: repeat(4, 96px); gap: 10px; }
-  @media (max-width: 440px) { .home-row { grid-template-columns: repeat(2, 120px); } }
   #achievements .sheet { width: min(460px, 100%); max-height: calc(100% - 40px); overflow: hidden; }
   .ach-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 10px; width: 100%; overflow-y: auto; padding: 2px; }
   @media (max-width: 420px) { .ach-list { grid-template-columns: 1fr; } }
@@ -437,6 +436,22 @@
   .res-actions button.iconed .i3d { font-size: 32px; margin: 0; }
   #pRestart { background: linear-gradient(180deg, #ffeef3, #ffd3e0) !important; color: #9a2752; }
   #pSettings { background: linear-gradient(180deg, #eef6ff, #d4e7ff) !important; color: #1f5fa8; }
+
+  /* ---------- Pantalla de inicio: isla 3D con el viajero, logotipo con alas y botón amarillo ---------- */
+  #home { justify-content: flex-start; gap: 0; padding-top: 0; }
+  .home-hero { flex: 0 0 auto; height: clamp(200px, 36vh, 380px); width: 100%; pointer-events: none; }
+  .home-logo { margin: -46px 0 0; width: min(92vw, 520px); line-height: 0; filter: drop-shadow(0 6px 0 rgba(63, 34, 16, 0.25)); }
+  .home-logo svg { width: 100%; height: auto; overflow: visible; }
+  #playBtn.play-yellow { margin-top: clamp(18px, 4vh, 40px); width: min(78vw, 440px); display: flex; align-items: center; justify-content: center; gap: 18px;
+    font-size: clamp(28px, 7vw, 40px); padding: 16px 24px; border-radius: 999px; color: #1f3346;
+    background: linear-gradient(180deg, #ffe36b 0%, #ffcf3a 55%, #f5b41f 100%) !important; border: 3px solid #fff3c4;
+    box-shadow: 0 6px 0 #c98a0e, 0 14px 24px rgba(160, 100, 0, 0.3); text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5); }
+  #playBtn.play-yellow:active { transform: translateY(4px); box-shadow: 0 2px 0 #c98a0e, 0 6px 12px rgba(160, 100, 0, 0.3); }
+  #playBtn .play-ico { width: 1.1em; height: 1.1em; }
+  #home .home-row { margin-top: clamp(22px, 4vh, 40px); grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(92vw, 470px); gap: clamp(8px, 2.5vw, 14px); }
+  #home .home-row .tool { min-width: 0; min-height: clamp(84px, 20vw, 110px); padding: 10px 4px; }
+  #home .home-row .tool .ico { font-size: clamp(34px, 9vw, 48px); }
+  #home .home-row .tool .lbl { font-size: clamp(12px, 3.4vw, 15px); }
 </style>
 </head>
 <body>
@@ -476,8 +491,24 @@
 <div id="splash" class="screen"><h1 class="logo">UPLANDS</h1></div>
 
 <div id="home" class="screen" hidden>
-  <h1 class="logo">UPLANDS</h1>
-  <button id="playBtn" class="primary big" data-i18n="play">Jugar</button>
+  <div class="home-hero" id="homeHero" aria-hidden="true"></div>
+  <h1 class="home-logo" aria-label="Uplands"><svg viewBox="0 0 640 210" aria-hidden="true">
+    <defs>
+      <linearGradient id="lgTxt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6dc"/><stop offset="0.55" stop-color="#ffe3a6"/><stop offset="1" stop-color="#f2c376"/></linearGradient>
+      <linearGradient id="lgWing" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe066"/><stop offset="1" stop-color="#f2a91d"/></linearGradient>
+      <linearGradient id="lgPlank" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a5532"/><stop offset="1" stop-color="#5e3519"/></linearGradient>
+    </defs>
+    <g fill="url(#lgWing)" stroke="#b7740c" stroke-width="4" stroke-linejoin="round">
+      <path d="M118 78 L14 62 L22 84 L4 92 L28 108 L14 120 L52 128 L118 132 Z"/>
+      <path d="M522 78 L626 62 L618 84 L636 92 L612 108 L626 120 L588 128 L522 132 Z"/>
+    </g>
+    <g fill="#ffd34a" opacity="0.9"><path d="M110 86 L40 76 L46 88 L110 96 Z"/><path d="M530 86 L600 76 L594 88 L530 96 Z"/></g>
+    <path d="M96 52 Q320 18 544 52 L560 150 Q320 118 80 150 Z" fill="url(#lgPlank)" stroke="#3f2210" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M108 64 Q320 32 532 64" fill="none" stroke="#a86c40" stroke-width="4" stroke-linecap="round" opacity="0.8"/>
+    <text x="320" y="132" text-anchor="middle" font-family="'Anak Bijak', Inter, sans-serif" font-size="108" textLength="430" lengthAdjust="spacingAndGlyphs"
+      fill="url(#lgTxt)" stroke="#3f2210" stroke-width="10" paint-order="stroke" stroke-linejoin="round">UPLANDS</text>
+  </svg></h1>
+  <button id="playBtn" class="big play-yellow"><svg class="play-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5 L19.5 12 L7 19.5 Z" fill="#1f3346" stroke="#1f3346" stroke-width="2.4" stroke-linejoin="round"/></svg><span data-i18n="play">Jugar</span></button>
   <div class="home-row">
     <button id="settingsBtn" class="tool"><span class="ico"><i class="i3d" data-ico="gear"></i></span><span class="lbl" data-i18n="settings">Ajustes</span></button>
     <button id="achBtn" class="tool"><span class="ico"><i class="i3d" data-ico="trophy"></i></span><span class="lbl" data-i18n="achievements">Logros</span></button>
@@ -2794,8 +2825,97 @@
     hideBanner(); endSlow(); phase = 'menu';
     $('pause').hidden = true; $('result').hidden = true;
   }
+  // ---------- Escena del inicio: isla grande con el viajero y el bidón, islotes alrededor, montañas de bloques abajo ----------
+  const home = { scene: new THREE.Scene(), cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200), built: false, items: [] };
+  function buildHome() {
+    const sc = home.scene, saved = theme; theme = THEMES.cielo;
+    sc.add(new THREE.HemisphereLight(0xf2f8ff, 0x8a9a7a, 0.95));
+    const dl = new THREE.DirectionalLight(0xfff2dc, 0.75); dl.position.set(-4, 10, 7); sc.add(dl);
+    const cloudM = new THREE.MeshLambertMaterial({ color: 0x4d4d4d, emissive: 0xc8ccd2 });
+    const island = (spots, keyBase, deco) => {
+      const g = mapIsland(spots, keyBase);
+      if (deco) { const d = new Deco(); deco(d); d.build(g); }
+      return g;
+    };
+    // isla principal: 3 × 3 con matas altas, el viajero y un bidón
+    const main = island([[-1, -1], [0, -1], [1, -1], [-1, 0], [0, 0], [1, 0], [-1, 1], [0, 1], [1, 1]], 'home-main', d => {
+      const rnd = rngFor('home-tufts');
+      for (let i = 0; i < 9; i++) { const x = -1.3 + rnd() * 2.6, z = -1.3 + rnd() * 2.6; if (Math.abs(x) < 0.7 && Math.abs(z) < 0.7) continue;
+        d.add(DG.box, [0x5fa843, 0x78c25e, 0x4f9a3a][i % 3], x, 0.12, z, 0, rnd() * 3, 0, 0.06, 0.24 + rnd() * 0.18, 0.06); }
+    });
+    const hero = makePlayer(); hero.rotation.y = YAW.E; hero.scale.setScalar(2.1); hero.position.set(-0.35, 0, 0.35); main.add(hero);
+    const can = makeCell(); can.scale.setScalar(2.4); can.position.set(0.85, 0.42, -0.85); main.add(can);
+    home.hero = hero; home.can = can;
+    home.items.push({ obj: main, fx: 0.5, fy: 0.62, depth: 0, scale: 1, ph: 0, rel: 'hero' });
+    // islotes: estrella, interruptor y árboles
+    const star = island([[0, 0]], 'home-star'); const st = new THREE.Mesh(MAP_STAR_GEO, new THREE.MeshStandardMaterial({ color: 0xffc23a, emissive: 0x8a5a00, emissiveIntensity: 0.35, metalness: 0.3, roughness: 0.3, flatShading: true }));
+    st.scale.setScalar(0.32); st.position.y = 0.45; star.add(st); home.star = st;
+    const btn = island([[0, 0], [1, 0]], 'home-btn'); const k = makeTile({ key: 'home-key', kind: 'key', base: 'key', color: '1', passes: 1, coins: 0, green: theme.greens[1] }); btn.remove(btn.children[0]); k.position.set(0, 0, 0); btn.add(k);
+    const trees = (key) => island([[0, 0], [1, 0], [0, 1]], key, d => { const rnd = rngFor(key); for (let i = 0; i < 4; i++) mapProps(d, 'cielo', rnd() * 1.4 - 0.2, rnd() * 1.4 - 0.2, rnd); });
+    home.items.push({ obj: star, fx: 0.11, fy: 0.25, depth: 2, scale: 0.75, ph: 1 });
+    home.items.push({ obj: btn, fx: 0.86, fy: 0.19, depth: 2, scale: 0.7, ph: 2 });
+    home.items.push({ obj: trees('home-t1'), fx: 0.02, fy: 0.46, depth: 3, scale: 0.42, ph: 3, haze: 0.4 });
+    home.items.push({ obj: trees('home-t2'), fx: 0.99, fy: 0.47, depth: 3, scale: 0.46, ph: 4, haze: 0.35 });
+    home.items.push({ obj: trees('home-t3'), fx: 0.1, fy: 0.74, depth: 3, scale: 0.42, ph: 5, haze: 0.45 });
+    home.items.push({ obj: trees('home-t4'), fx: 0.9, fy: 0.76, depth: 3, scale: 0.46, ph: 6, haze: 0.4 });
+    // montañas de bloques al fondo, abajo
+    const mt = new THREE.Group(), d = new Deco(), rnd = rngFor('home-mt');
+    const peaks = [[-3, 0, 7], [0, -1, 9], [3, 1, 6], [-5, 1, 4], [5, -1, 4]];
+    for (let x = -7; x <= 7; x++) for (let z = -3; z <= 3; z++) {
+      let h = 0; for (const [px, pz, ph] of peaks) h = Math.max(h, ph - 1.3 * Math.hypot(x - px, z - pz));
+      h = Math.max(0, Math.round(h + rnd() * 0.8));
+      if (!h) continue;
+      d.add(DG.box, [0x9a6a44, 0x8a5a3b, 0xa8774e][(x + z + 9) % 3], x * 0.5, h * 0.25 - 0.25, z * 0.5, 0, 0, 0, 0.5, h * 0.5, 0.5);
+      d.add(DG.box, [0x7fcf5a, 0x6fbf4c, 0x8fd86a][(x * 3 + z + 9) % 3], x * 0.5, h * 0.5 + 0.03, z * 0.5, 0, 0, 0, 0.5, 0.06, 0.5);
+      if (rnd() < 0.18) d.add(DG.box, 0x5fa843, x * 0.5, h * 0.5 + 0.2, z * 0.5, 0, 0, 0, 0.14, 0.3, 0.14);
+    }
+    d.build(mt);
+    home.items.push({ obj: mt, fx: 0.5, fy: 1.08, depth: 6, scale: 0.8, ph: 0, still: true, haze: 0.28, fitH: true });
+    // nubes de cubos
+    for (const [fx, fy, sz, dp] of [[0.2, 0.07, 0.42, 1], [0.7, 0.1, 0.26, 1], [0.9, 0.36, 0.28, 1], [0.08, 0.62, 0.24, 1], [0.1, 0.97, 0.55, -1], [0.9, 0.95, 0.5, -1], [0.5, 1.03, 0.6, -1]]) {
+      const c = mapCloud(sz, cloudM); home.items.push({ obj: c, fx, fy, depth: dp, scale: 1, ph: fx * 9, cloud: true });
+    }
+    for (const it of home.items) {
+      sc.add(it.obj); it.obj.scale.setScalar(it.scale);
+      if (it.haze) it.obj.traverse(o => { if (!o.isMesh || !o.material || !o.material.color) return; o.material = o.material.clone(); o.material.color.lerp(new THREE.Color(0xa9d2f0), it.haze); });
+    }
+    theme = saved; home.built = true;
+  }
+  const _hr = new THREE.Vector3(), _hu = new THREE.Vector3(), _hf = new THREE.Vector3();
+  function fitHome() {
+    const w = innerWidth, h = innerHeight, asp = w / h, cam = home.cam;
+    renderer.setSize(w, h, false);
+    const halfW = asp < 1 ? 3.3 : Math.min(6.5, 3.3 * asp), halfH = halfW / asp;
+    Object.assign(cam, { left: -halfW, right: halfW, top: halfH, bottom: -halfH }); cam.updateProjectionMatrix();
+    cam.position.set(Math.cos(AZ) * Math.cos(ELEV) * 40, Math.sin(ELEV) * 40, Math.sin(AZ) * Math.cos(ELEV) * 40); cam.lookAt(0, 0, 0); cam.updateMatrixWorld();
+    _hr.setFromMatrixColumn(cam.matrixWorld, 0); _hu.setFromMatrixColumn(cam.matrixWorld, 1); _hf.setFromMatrixColumn(cam.matrixWorld, 2);
+    // la isla principal se coloca sobre el logotipo; el resto, por posición en la pantalla
+    const logo = document.querySelector('.home-logo').getBoundingClientRect();
+    for (const it of home.items) {
+      let fx = it.fx, fy = it.fy;
+      if (it.rel === 'hero') fy = (logo.top + logo.height * 0.05) / h;   // el cartel tapa el borde delantero de la isla
+      const sx = (fx - 0.5) * 2 * halfW, sy = (0.5 - fy) * 2 * halfH;
+      it.base = new THREE.Vector3().addScaledVector(_hr, sx).addScaledVector(_hu, sy).addScaledVector(_hf, -it.depth * 3);
+      if (it.fitH) it.obj.scale.setScalar(it.scale * Math.min(1, halfH / 7));   // en pantallas apaisadas, montañas más bajas
+      if (it.rel === 'hero') { const k = Math.min(1.25, (asp < 1 ? 1 : 0.8) * (w < 380 ? 0.9 : 1)); it.obj.scale.setScalar(k); }
+    }
+  }
+  function updateHome(dt, time) {
+    for (const it of home.items) {
+      if (!it.base) continue;
+      it.obj.position.copy(it.base);
+      if (it.cloud) it.obj.position.addScaledVector(_hr, Math.sin(time * 0.15 + it.ph) * 0.35);
+      else if (!it.still) it.obj.position.y += Math.sin(time * 0.9 + it.ph) * 0.06;
+    }
+    if (home.hero) home.hero.userData.body.position.y = Math.abs(Math.sin(time * 2.2)) * 0.03;
+    if (home.can) { home.can.rotation.y = time * 1.2; home.can.position.y = 0.42 + Math.sin(time * 2) * 0.05; }
+    if (home.star) home.star.rotation.y = time * 1.3;
+  }
+  addEventListener('resize', () => { if (document.body.dataset.screen === 'home' && home.built) fitHome(); });
   function openHome() {
     clearLevel(); applyTheme(THEMES.cielo); updateStats(); setScreen('home');
+    if (!home.built) buildHome();
+    requestAnimationFrame(fitHome);
   }
 
   // ---------- Mapa de saltos: un camino de islas flotantes que sube por los tres mundos ----------
@@ -4037,6 +4157,7 @@
       updateMap(dt, time); renderer.render(mapScene, mapCam);
       renderer.autoClear = false; renderer.clearDepth(); renderer.render(mapAvatarScene, mapCam); renderer.autoClear = true;
     }
+    else if (document.body.dataset.screen === 'home' && home.built) { updateHome(dt, time); renderer.render(home.scene, home.cam); }
     else renderer.render(scene, camera);
     requestAnimationFrame(loop);
   }
